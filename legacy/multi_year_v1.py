@@ -10,12 +10,12 @@ from datetime import datetime, timedelta, time, date
 
 # --- CONFIGURATION ---
 # Set this to the parent directory containing the year folders (2019, 2020, etc.)
-DATA_DIR = r'C:\Desktop\sevari\15Feb_16May_2019-2026'
-DATA_DIR_OUTPUT = r'C:\Desktop\sevari\2019-2026\output_multiyear'
+DATA_DIR = r'path/to/NAT_files_by_year'
+DATA_DIR_OUTPUT = r'path/to/output'
 FILE_PATTERN = '*.NAT'
 
 # District Shapefile
-SHAPEFILE_PATH = r'C:\Desktop\Shapefile\District Boundary\District_NWIC.shp'
+SHAPEFILE_PATH = r'path/to/districts.shp'
 DIST_COL = 'District'
 STATE_COL = 'State'
 

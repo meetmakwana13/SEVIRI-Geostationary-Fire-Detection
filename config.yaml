@@ -1,0 +1,32 @@
+# All paths and settings live here; no code edits needed.
+input:
+  nat_folder: data/NAT          # .NAT (CAP) files, searched recursively
+  pattern: "*.NAT"
+
+boundaries:
+  path: data/districts.gpkg     # any vector format GeoPandas reads (shp, gpkg, geojson)
+  state_col: State              # column holding the state code
+  district_col: District        # column holding the district name
+
+states:                         # code in state_col -> display name
+  PB: Punjab
+  HR: Haryana
+  UP: Uttar Pradesh
+  MP: Madhya Pradesh
+
+period:                         # IST dates, inclusive; leave empty for everything
+  start: 2026-10-01
+  end: 2026-11-30
+
+# Local times (IST) when polar orbiters usually see north India.
+# Detections outside these windows are the "blind spot" share.
+polar_overpass_windows_ist:
+  - ["00:30", "02:30"]          # VIIRS night pass
+  - ["10:30", "15:00"]          # MODIS Terra + Aqua, VIIRS day pass
+
+dedupe:                         # rough unique-event estimate
+  km: 5.0
+  minutes: 60
+
+output:
+  folder: outputs

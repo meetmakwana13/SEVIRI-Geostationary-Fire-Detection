@@ -1,0 +1,80 @@
+name: Fetch delivered orders
+
+on:
+  schedule:
+    # 09:30 IST, then every 3 hours (12:30, 15:30, 18:30, 21:30, 00:30,
+    # 03:30, 06:30 IST) until nothing is pending. With no pending orders a
+    # run ends in seconds without contacting EUMETSAT.
+    - cron: "0 1-22/3 * * *"
+  workflow_dispatch:
+    inputs:
+      order_id:
+        description: "Optional: an order id to fetch right now (e.g. 4893854)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fire-state
+  cancel-in-progress: false
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: automation
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install
+        run: pip install requests
+
+      - name: Check and download
+        env:
+          EUMETSAT_USER: ${{ secrets.EUMETSAT_USER }}
+          EUMETSAT_PASS: ${{ secrets.EUMETSAT_PASS }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python cloud_fetch.py "${{ inputs.order_id }}"
+
+      - name: Update pending list
+        run: |
+          git config user.name "fire-bot"
+          git config user.email "fire-bot@users.noreply.github.com"
+          if ! git diff --quiet pending_orders.txt; then
+            git add pending_orders.txt
+            git commit -m "Update pending orders"
+            git pull --rebase
+            git push
+          fi
+
+      - name: Copy new ZIPs to Drive (only if RCLONE_CONF secret is set)
+        env:
+          RCLONE_CONF: ${{ secrets.RCLONE_CONF }}
+          RCLONE_DEST: ${{ secrets.RCLONE_DEST }}
+        run: |
+          if [ -z "$RCLONE_CONF" ]; then echo "Drive copy not configured - skipping."; exit 0; fi
+          if ! ls work/*.zip >/dev/null 2>&1; then echo "No new ZIPs this run."; exit 0; fi
+          curl -s https://rclone.org/install.sh | sudo bash > /dev/null
+          mkdir -p ~/.config/rclone
+          printf '%s\n' "$RCLONE_CONF" > ~/.config/rclone/rclone.conf
+          DEST="${RCLONE_DEST:-gdrive:FIRC_IODC}"
+          rclone copy work/ "$DEST" --include "*.zip" -v
+          echo "Copied to $DEST:"; ls -la work/*.zip
+
+      - name: Keep ZIPs (for files too big for Telegram)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fire-zips
+          path: automation/work/*.zip
+          retention-days: 7
+          if-no-files-found: ignore

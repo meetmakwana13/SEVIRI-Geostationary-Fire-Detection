@@ -1,0 +1,75 @@
+name: Order fire data
+
+on:
+  schedule:
+    # Order time: 08:00 IST. GitHub sometimes delays or skips timers, so the
+    # later timers are BACKUPS. Whichever run comes first places the order;
+    # later runs see ordered_days.txt and stop.
+    - cron: "30 2 * * *"        # 08:00 IST
+    - cron: "30 4 * * *"        # 10:00 IST (backup)
+    - cron: "30 7 * * *"        # 13:00 IST (backup)
+  workflow_dispatch:
+    inputs:
+      from_dt:
+        description: "FROM (UTC) DD/MM/YYYY hh:mm:ss  - leave BOTH empty for yesterday"
+        required: false
+        default: ""
+      until_dt:
+        description: "TO (UTC) DD/MM/YYYY hh:mm:ss  - max 2 months after FROM"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fire-state
+  cancel-in-progress: false
+
+jobs:
+  order:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: automation
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install
+        run: |
+          pip install playwright requests
+          python -m playwright install --with-deps chromium
+
+      - name: Place order
+        env:
+          EUMETSAT_USER: ${{ secrets.EUMETSAT_USER }}
+          EUMETSAT_PASS: ${{ secrets.EUMETSAT_PASS }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          FROM_INPUT: ${{ inputs.from_dt }}
+          UNTIL_INPUT: ${{ inputs.until_dt }}
+        run: python cloud_order.py
+
+      - name: Remember the order for the fetch
+        run: |
+          git config user.name "fire-bot"
+          git config user.email "fire-bot@users.noreply.github.com"
+          touch ordered_days.txt
+          git add pending_orders.txt ordered_days.txt
+          git commit -m "Pending order" || echo "nothing to commit"
+          git pull --rebase
+          git push
+
+      - name: Keep screenshots and log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: order-logs
+          path: automation/work/logs
+          retention-days: 7
+          if-no-files-found: ignore

@@ -1,0 +1,11 @@
+geopandas>=0.14
+pandas>=2.0
+numpy
+matplotlib
+mapclassify
+shapely
+pyyaml
+xlsxwriter
+# automation/ only
+playwright
+requests
