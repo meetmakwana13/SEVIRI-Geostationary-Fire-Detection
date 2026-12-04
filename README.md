@@ -132,7 +132,7 @@ All settings live in [`config.yaml`](config.yaml): input folders, boundary file 
 | `RCLONE_CONF`, `RCLONE_DEST` | no | rclone config and destination, to copy ZIPs to Google Drive |
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | no | to get "order placed" and "order delivered" messages on your phone |
 
-4. The workflows in `.github/workflows/` then run on their own. To order a custom range, open *Actions → Order fire data → Run workflow* and enter FROM and TO in UTC (`DD/MM/YYYY hh:mm:ss`).
+4. In `.github/workflows/order.yml` and `fetch.yml`, uncomment the `schedule:` block (it is off in this public copy so nothing runs without credentials). The workflows then run on their own. To order a custom range, open *Actions → Order fire data → Run workflow* and enter FROM and TO in UTC (`DD/MM/YYYY hh:mm:ss`).
 
 ### Tests
 

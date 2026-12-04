@@ -1,11 +1,13 @@
 name: Fetch delivered orders
 
 on:
-  schedule:
-    # 09:30 IST, then every 3 hours (12:30, 15:30, 18:30, 21:30, 00:30,
-    # 03:30, 06:30 IST) until nothing is pending. With no pending orders a
-    # run ends in seconds without contacting EUMETSAT.
-    - cron: "0 1-22/3 * * *"
+  # Schedule is off in this public copy so it never runs without your secrets.
+  # In your own private fork, remove the "# " in front of the lines below.
+  # schedule:
+  #   # 09:30 IST, then every 3 hours (12:30, 15:30, 18:30, 21:30, 00:30,
+  #   # 03:30, 06:30 IST) until nothing is pending. With no pending orders a
+  #   # run ends in seconds without contacting EUMETSAT.
+  #   - cron: "0 1-22/3 * * *"
   workflow_dispatch:
     inputs:
       order_id:
